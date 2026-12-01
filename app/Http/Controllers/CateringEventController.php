@@ -3,63 +3,73 @@
 namespace App\Http\Controllers;
 
 use App\Models\CateringEvent;
-use Illuminate\Http\Request;
+use App\Models\MenuPackage;
+use App\Http\Requests\StoreCateringEventRequest;
+use App\Http\Requests\UpdateCateringEventRequest;
+use App\Services\CateringService;
 
 class CateringEventController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    protected $service;
+
+    public function __construct(CateringService $service)
+    {
+        $this->service = $service;
+    }
+
+    // Display all catering events
     public function index()
     {
-        //
+        $events = CateringEvent::with([
+            'client',
+            'venue',
+            'menuPackage'
+        ])->latest()->paginate(10);
+
+        return response()->json($events);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
+    // Return data needed by the creation interface
     public function create()
     {
-        //
+        return response()->json([
+            'packages' => MenuPackage::query()
+                ->select(['package_id', 'menu_package_name', 'per_head_cost'])
+                ->orderBy('menu_package_name')
+                ->get(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    // Save a new catering event
+    public function store(StoreCateringEventRequest $request)
     {
-        //
+        $event = $this->service->createEvent(
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Catering event created successfully.',
+            'data' => $event->load([
+                'client',
+                'venue',
+                'menuPackage'
+            ])
+        ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(CateringEvent $cateringEvent)
-    {
-        //
-    }
+    // Update an existing catering event
+    public function update(
+        UpdateCateringEventRequest $request,
+        $id
+    ) {
+        $event = $this->service->updateEvent(
+            $id,
+            $request->validated()
+        );
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(CateringEvent $cateringEvent)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, CateringEvent $cateringEvent)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(CateringEvent $cateringEvent)
-    {
-        //
+        return response()->json([
+            'message' => 'Catering event updated successfully.',
+            'data' => $event
+        ]);
     }
 }

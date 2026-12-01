@@ -3,63 +3,63 @@
 namespace App\Http\Controllers;
 
 use App\Models\MenuPackage;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreMenuPackageRequest;
+use App\Http\Requests\UpdateMenuPackageRequest;
+use App\Services\CateringService;
 
 class MenuPackageController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    protected $service;
+
+    public function __construct(CateringService $service)
+    {
+        $this->service = $service;
+    }
+
+    // Display menu packages
     public function index()
     {
-        //
+        return response()->json(
+            MenuPackage::with('cateringEvents') // Eager load related catering events
+                ->latest()
+                ->paginate(10)
+        );
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
+    // Return creation interface data
     public function create()
     {
-        //
+        return response()->json([
+            'message' => 'Ready to create a menu package.'
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    // Store menu package
+    public function store(StoreMenuPackageRequest $request)
     {
-        //
+        $package = $this->service->createPackage(
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Menu package created successfully.',
+            'data' => $package
+        ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(MenuPackage $menuPackage)
-    {
-        //
-    }
+    // Update menu package
+    public function update(
+        UpdateMenuPackageRequest $request,
+        $id
+    ) {
+        $package = $this->service->updatePackage(
+            $id,
+            $request->validated()
+        );
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(MenuPackage $menuPackage)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, MenuPackage $menuPackage)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(MenuPackage $menuPackage)
-    {
-        //
+        return response()->json([
+            'message' => 'Menu package updated successfully.',
+            'data' => $package
+        ]);
     }
 }
